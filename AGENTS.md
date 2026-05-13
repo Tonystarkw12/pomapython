@@ -1,7 +1,7 @@
 <!-- gitnexus:start -->
 # GitNexus MCP
 
-This project is indexed by GitNexus as **pomapython** (63 symbols, 180 relationships, 14 execution flows).
+This project is indexed by GitNexus as **pomapython** (65 symbols, 180 relationships, 14 execution flows).
 
 GitNexus provides a knowledge graph over this codebase — call chains, blast radius, execution flows, and semantic search.
 
