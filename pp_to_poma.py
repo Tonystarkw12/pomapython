@@ -258,6 +258,8 @@ def run_poma_simulation(pp_file: str, extra_params: dict | None = None):
     poma_dir = os.path.join(current_dir, "poma-2.0")
     session.evaluate(wlexpr(f'SetDirectory["{poma_dir}"]'))
     session.evaluate(wlexpr("<<Poma2`"))
+    # Suppress internal warnings
+    session.evaluate(wlexpr("Off[Coefficient::ivar]; Off[ToExpression::sntx];"))
     print("✅ POMA 2.0 loaded\n")
 
     # Set parameters
@@ -295,14 +297,19 @@ def run_poma_simulation(pp_file: str, extra_params: dict | None = None):
         print(f"{'─' * 60}")
 
         try:
-            result = session.evaluate(wlexpr(f"{cmd}[sigma]"))
-            cleaned = clean_wolfram_result(str(result))
-            session.evaluate(wlexpr(f"sigma = {cleaned}"))
-            output = simplify_poma_output(cleaned)
+            result = session.evaluate(wlexpr(f"sigma = {cmd}[sigma]"))
+            # Format in Wolfram using Expand + ToString to avoid Coefficient nesting
+            pretty = session.evaluate(wlexpr(
+                "ToString[InputForm[Expand[sigma]]]"
+            ))
+            # Remove surrounding quotes
+            if isinstance(pretty, str) and pretty.startswith('"'):
+                pretty = pretty.strip('"')
+            output = simplify_poma_output(pretty)
 
-            if len(output) > 80:
-                print(f"  σ = {output[:80]}")
-                print(f"     ...{output[80:]}")
+            if len(output) > 120:
+                print(f"  σ = {output[:120]}...")
+                print(f"     [{len(output)} chars total]")
             else:
                 print(f"  σ = {output}")
         except Exception as e:
@@ -317,15 +324,21 @@ def run_poma_simulation(pp_file: str, extra_params: dict | None = None):
 
     try:
         obs = session.evaluate(wlexpr("observable[sigma]"))
+        pretty_obs = session.evaluate(wlexpr("ToString[InputForm[Expand[observable[sigma]]]]"))
+        if isinstance(pretty_obs, str) and pretty_obs.startswith('"'):
+            pretty_obs = pretty_obs.strip('"')
         print(f"\n📡 Observable magnetization:")
-        print(f"   Mobs = {simplify_poma_output(obs)}")
+        print(f"   Mobs = {simplify_poma_output(pretty_obs)}")
     except Exception as e:
         print(f"\n⚠️  Could not compute observable: {e}")
 
     try:
         rl = session.evaluate(wlexpr("raiselower[sigma]"))
+        pretty_rl = session.evaluate(wlexpr("ToString[InputForm[Expand[raiselower[sigma]]]]"))
+        if isinstance(pretty_rl, str) and pretty_rl.startswith('"'):
+            pretty_rl = pretty_rl.strip('"')
         print(f"\n⬆️⬇️  Raising/lowering operators:")
-        print(f"   σ = {simplify_poma_output(rl)}")
+        print(f"   σ = {simplify_poma_output(pretty_rl)}")
     except Exception as e:
         print(f"\n⚠️  Could not compute raiselower: {e}")
 
