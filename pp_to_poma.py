@@ -69,12 +69,13 @@ def parse_calc_exprs(data: dict) -> dict:
 def resolve_delay(name: str, params: dict) -> str:
     """Resolve a delay variable name to a Wolfram expression."""
     raw = params.get(name, name)
-    # If it references another variable, keep as-is for Wolfram to evaluate
-    if re.match(r"^[a-zA-Z_]", raw) and raw != name:
-        # Contains variable references, return as Wolfram expression
-        return raw.replace("1s", "1").replace("1m", "0.001").replace("1u", "0.000001")
-    # Try parsing as number with unit
-    return parse_delay_unit(raw)
+    # If raw value is a Bruker delay like "30m", "3u", "1s", convert it
+    if re.match(r"^[0-9.]+\s*(u|m|s)?$", raw):
+        return parse_delay_unit(raw)
+    # For expressions with variable references (like "1s/(cnst2*4)"),
+    # convert Bruker units to Wolfram-compatible form
+    raw = raw.replace("1s", "1").replace("1m", "0.001").replace("1u", "0.000001")
+    return raw
 
 
 def resolve_pulse_angle(pulse_name: str, params: dict) -> str:
@@ -181,6 +182,22 @@ def extract_metadata(data: dict) -> dict:
     return meta
 
 
+def clean_wolfram_result(result_str: str) -> str:
+    """Clean Python-format artifacts from Wolfram Language results.
+    Wolfram returns Python tuples as (1, 2) but WL needs {1, 2}.
+    Also strip Global` prefixes.
+    """
+    s = result_str
+    # Strip Global` prefix
+    s = s.replace("Global`", "")
+    # Convert Python tuples to Wolfram lists
+    s = s.replace("(", "{").replace(")", "}")
+    # Remove trailing commas in single-element lists: {1,} → {1}
+    import re
+    s = re.sub(r"\{(\s*\w+)?\s*,\s*\}", r"{\1}", s)
+    return s
+
+
 def simplify_poma_output(result) -> str:
     """Simplify POMA output for display."""
     s = str(result)
@@ -238,7 +255,8 @@ def run_poma_simulation(pp_file: str, extra_params: dict | None = None):
     session = WolframLanguageSession(kernel=KERNEL_PATH)
 
     current_dir = os.path.realpath(os.path.dirname(__file__))
-    session.evaluate(wlexpr(f'SetDirectory["{current_dir}"]'))
+    poma_dir = os.path.join(current_dir, "poma-2.0")
+    session.evaluate(wlexpr(f'SetDirectory["{poma_dir}"]'))
     session.evaluate(wlexpr("<<Poma2`"))
     print("✅ POMA 2.0 loaded\n")
 
@@ -278,8 +296,9 @@ def run_poma_simulation(pp_file: str, extra_params: dict | None = None):
 
         try:
             result = session.evaluate(wlexpr(f"{cmd}[sigma]"))
-            session.evaluate(wlexpr("sigma = %s" % result))
-            output = simplify_poma_output(str(result))
+            cleaned = clean_wolfram_result(str(result))
+            session.evaluate(wlexpr(f"sigma = {cleaned}"))
+            output = simplify_poma_output(cleaned)
 
             if len(output) > 80:
                 print(f"  σ = {output[:80]}")

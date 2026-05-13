@@ -1,0 +1,46 @@
+POMA 2.0
+========
+
+Copyright (c) 2002 by Peter Guntert. All rights reserved.
+
+
+Legal conditions:
+
+Any use of this software is subject to the conditions of the
+accompanying license. See the file LICENSE for details.
+
+
+Installation:
+
+POMA 2.0 is a Mathematica package and thus requires that
+Mathematica is installed on your system. In Mathematica,
+use the command '<<Poma2.m' to load the POMA 2.0 Package.
+
+
+Documentation:
+
+- On-line help: 
+  After loading Poma2.m into Mathematica, type '?commands' to see
+  a list of all POMA commands and symbols. Type '?command' (where
+  command is the name of POMA command) to get a short description 
+  of a specific POMA command.
+- Example pulse sequences: 3QF-COSY.m, HSQC.m, HSQCgrad.m
+- Publication:
+  Guntert, P., Schaefer, N., Otting, G. and Wuthrich, K. (1993). 
+  POMA, a complete Mathematica implementation of the NMR product operator formalism. 
+  J. Magn. Reson. A 101, 103-105 (and a correction in J. Magn. Reson. 
+  A 105, 328 (1993)).
+
+
+Files: 
+
+Poma2.m	     The POMA 2.0 Mathematica package
+3QF-COSY.m   Example 3QF-COSY pulse sequence
+HSQC.m       Example HSQC pulse sequence using phase cycling
+HSQCgrad.m   Example HSQC pulse sequence using gradients
+LICENSE      license conditions
+README       this file
+
+
+WWW: guentert.gsc.riken.jp
+Email: guentert@gsc.riken.jp
