@@ -6,41 +6,42 @@ POMA (Product Operator Formalism) 是一个用于 NMR 脉冲序列仿真的 Math
 
 ## 🚀 快速开始
 
-### 1. 激活 conda 环境
+### 1. 安装 `poma` CLI
 
 ```bash
-conda activate wolfram
+uv pip install --editable /home/tony/pomapython \
+  --python /mnt/d1/tony/softwares/anaconda3/envs/nmrsim/bin/python3
+# 非交互 shell 用 mamba run -n nmrsim poma；交互 shell 激活后直接 poma
 ```
+
+> 旧 Python 运行脚本（`run_poma_interactive.py` 等）已移除，功能并入 `poma` CLI。
 
 ### 2. 运行方式
 
-#### 方式 A: 交互式详细版（推荐）
+#### 方式 A: 冒烟测试
 
 ```bash
-cd /home/tony/NMRAI/poma-2.0
-python run_poma_interactive.py
+mamba run -n nmrsim poma demo
 ```
 
-**特点:**
-- ✅ 显示每一步的详细输入输出
-- ✅ 可视化脉冲序列流程
-- ✅ 支持多种预设示例
-
-#### 方式 B: 美化版
+#### 方式 B: Bruker .pp → POMA 仿真
 
 ```bash
-python run_poma_beautiful.py
+mamba run -n nmrsim poma pp path/to/hsqc.pp j[1,2]=140 w[1]=500
 ```
 
-**特点:**
-- ✅ 使用 Unicode 符号美化输出
-- ✅ 更简洁的显示格式
-- ✅ 适合快速查看结果
-
-#### 方式 C: 直接使用 Wolfram
+#### 方式 C: 手动算符序列 / 单条求值
 
 ```bash
-WolframKernel -run run_poma.wls
+mamba run -n nmrsim poma seq 'pulse[90,x,{1}]' 'delay[1/(4*140),{{1,2}}]' \
+  --initial 'spin[1,z] spin[2,z]'
+mamba run -n nmrsim poma expr 'pulse[90,x]'
+```
+
+#### 方式 D: 直接使用 Wolfram
+
+```bash
+cd poma-2.0 && WolframKernel -run run_poma.wls
 ```
 
 ## 📚 可用示例
@@ -95,28 +96,18 @@ I1z I2z
 在 Python 中定义自己的序列:
 
 ```python
-from run_poma_interactive import NMRSimulator
+from pomapython import PomaSession
 
-sim = NMRSimulator()
-sim.connect()
+with PomaSession(verbose=False) as sim:
+    # 设置参数
+    sim.set_params({"j[1,2]": 10, "w[1]": 500})
 
-# 设置参数
-sim.set_parameters({
-    'j[1,2]': 10,
-    'w[1]': 500,
-})
-
-# 定义序列步骤
-my_steps = [
-    ("90度脉冲", "pulse[90, x]"),
-    ("延迟", "delay[0.01]"),
-    ("180度脉冲", "pulse[180, y]"),
-]
-
-# 运行
-sim.run_sequence('spin[1,z]', my_steps)
-sim.get_observable()
-sim.disconnect()
+    # 初始状态并逐步演化
+    sim.set_initial_state("spin[1,z]")
+    print(sim.step("pulse[90, x]"))
+    print(sim.step("delay[0.01, {{1,2}}]"))
+    print(sim.step("pulse[180, y]"))
+    print(sim.observable())
 ```
 
 ## 📖 POMA 命令参考
@@ -157,17 +148,17 @@ delay[t, {{1,2}}, {1}]          # 仅 1 有化学位移
 ## 📂 项目文件
 
 ```
-poma-2.0/
-├── Poma2.m              # 主包文件
-├── 3QF-COSY.m          # 3量子过滤 COSY 示例
-├── HSQC.m              # HSQC 示例（相位循环）
-├── HSQCgrad.m          # HSQC 示例（梯度）
-├── run_poma.wls         # Wolfram 脚本
-├── run_poma.py          # 基础 Python 脚本
-├── run_poma_v2.py      # Python wolframclient 版
-├── run_poma_interactive.py  # 交互式详细版 ★
-├── run_poma_beautiful.py    # 美化版 ★
-└── README_CN.md         # 本文档
+pomapython/
+├── pyproject.toml              # 包定义（CLI 入口 poma）
+├── src/pomapython/             # 包源码（cli / session / pp / config / output）
+│   └── poma_data/              #   内嵌 Poma2.m + LICENSE
+└── poma-2.0/
+    ├── Poma2.m              # 主包文件
+    ├── 3QF-COSY.m           # 3量子过滤 COSY 示例
+    ├── HSQC.m               # HSQC 示例（相位循环）
+    ├── HSQCgrad.m           # HSQC 示例（梯度）
+    ├── run_poma.wls         # Wolfram 脚本
+    └── README_CN.md         # 本文档
 ```
 
 ## 🌐 网络许可证

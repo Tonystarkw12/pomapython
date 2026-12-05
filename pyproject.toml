@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pomapython"
+version = "0.1.0"
+description = "POMA 2.0 NMR product operator simulation — Python CLI wrapping the classic POMA 2.0 Wolfram package"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "poma-2.0/LICENSE" }
+authors = [{ name = "NMR Group" }]
+keywords = ["nmr", "product-operator", "pulse-sequence", "poma", "wolfram"]
+dependencies = [
+    "wolframclient>=1.4",
+]
+
+[project.optional-dependencies]
+# bruker-lark is a local (non-PyPI) package; nmrsim env already has it.
+# Only `poma pp` needs it; seq/expr/demo run with wolframclient alone.
+pp = ["bruker-lark>=0.2.0"]
+
+[project.scripts]
+poma = "pomapython.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"pomapython.poma_data" = ["*.m", "LICENSE"]
