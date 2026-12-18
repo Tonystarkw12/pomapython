@@ -46,4 +46,13 @@ Thumbs.db
 
 # Logs
 *.log
-.gitnexus
+
+# Local tool indexes — machine-local state, never sync
+.codegraph/
+.code-review-graph/
+.gitnexus/
+.repowise/
+.serena/
+.spec-workflow/
+.tgrep/
+.zvec-grep/
